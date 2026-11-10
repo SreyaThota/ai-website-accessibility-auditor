@@ -1,109 +1,43 @@
 # AI Website Accessibility Auditor
 
-[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Playwright](https://img.shields.io/badge/Playwright-Headless%20Chromium-2EAD33?logo=playwright&logoColor=white)](https://playwright.dev/python/)
-[![WCAG 2.1](https://img.shields.io/badge/WCAG-2.1%20Level%20AA-success)](https://www.w3.org/WAI/WCAG21/quickref/)
-[![EAA Compliant](https://img.shields.io/badge/European%20Accessibility%20Act-EN%20301%20549-purple)](https://ec.europa.eu/social/main.jsp?catId=1202)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+**Audits a web page against WCAG 2.1 AA and returns a scored JSON/HTML report with concrete fixes.**
 
-> **Enterprise-grade automated accessibility compliance engine combining headless browser automation (Playwright), programmatic DOM heuristics, and Vision-Language Models (VLM) to audit, score, and remediate web applications against WCAG 2.1 Level AA and European Accessibility Act (EAA Directive 2019/882 / EN 301 549) mandates.**
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)](https://playwright.dev/python/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
+
+| | |
+|---|---|
+| **Problem** | From June 2025 the European Accessibility Act requires many digital services in the EU to be accessible. Manual WCAG audits are slow and easy to skip. |
+| **What I built** | A headless-browser auditor: it renders the page, runs DOM rules, measures text contrast on the actual pixels, checks touch-target sizes, and can draft alt text with a vision model |
+| **Stack** | Python · Playwright (Chromium) · BeautifulSoup fallback · FastAPI · Pydantic v2 · Streamlit · Docker |
+| **Checks** | 9 WCAG success criteria (see [table](#mapped-wcag-21-aa-success-criteria)) |
+| **Quality** | 42 automated tests · GitHub Actions CI · CLI, REST API and dashboard |
+| **Status** | Rule-based checks work end to end. Not yet benchmarked against tools such as axe-core, and it does not replace a manual audit or certify compliance. |
+
+**Jump to:** [Architecture](#architecture) · [Quickstart](#quickstart-guide) · [API](#rest-api-reference) · [Tests](#test-suite--quality-assurance)
 
 ---
 
-## 🏛️ System Architecture
+## Architecture
 
-The AI Website Accessibility Auditor decomposes accessibility compliance into three synchronized pipelines: **Headless Browser Crawler**, **Multi-Modal Vision Engine**, and **Remediation & Reporting Core**.
-
-```mermaid
-flowchart TD
-    User([User / CI/CD / API Client]) -->|URL / Preset| API[FastAPI Gateway / CLI]
-    API --> Master[AccessibilityAuditEngine]
-
-    subgraph Crawler ["1. Headless Browser Automation (Playwright)"]
-        Master -->|Render URL| Playwright[Playwright Async Chromium]
-        Playwright --> Screenshot[High-Res Viewport Screenshot]
-        Playwright --> RawDOM[Raw & Computed DOM Tree]
-        Playwright --> BoundingBoxes[Element Bounding Boxes via CDP]
-    end
-
-    subgraph Evaluation ["2. Multi-Modal Evaluation Engine"]
-        RawDOM --> DOMRules[DOM Rules Evaluator\n- Missing alt attributes\n- Form <label for> bindings\n- Heading hierarchy\n- Landmark roles\n- Accessible names]
-        
-        Screenshot --> Vision[Multi-Modal Vision Pipeline]
-        BoundingBoxes --> Vision
-        
-        Vision --> Contrast[Visual Contrast Analyzer\nW3C Relative Luminance & Pixel Clustering]
-        Vision --> TouchTarget[Touch Target Size Checker\nWCAG 2.5.5 AAA & 2.5.8 AA]
-        Vision --> AIAlt[AI Alt-Text Synthesizer\nVLM: GPT-4o / Claude 3.5 / Ollama / Heuristics]
-    end
-
-    subgraph Reporting ["3. Reporting & Remediation Core"]
-        DOMRules --> Reporter[Report Generator]
-        Contrast --> Reporter
-        TouchTarget --> Reporter
-        AIAlt --> Reporter
-        
-        Reporter --> JSON[audit_report.json\nPydantic V2 Schema]
-        Reporter --> HTML[audit_report.html\nInteractive Bounding-Box Visualizer]
-    end
-
-    Reporting --> Dashboard[Streamlit Executive Dashboard]
-    Reporting --> API
+```
+URL ──▶ Playwright (headless Chromium) ──┬──▶ rendered DOM ──▶ DOM rules (alt text, labels, headings, links, ARIA)
+                                         └──▶ screenshot + element boxes ──┬──▶ contrast analyser (W3C luminance)
+                                                                           ├──▶ touch-target checker (24 px AA / 44 px AAA)
+                                                                           └──▶ optional vision model: alt-text suggestions
+                                                   ▼
+                              report generator ──▶ audit_report.json + audit_report.html
 ```
 
-### ASCII Architectural Overview
-```text
-+-----------------------------------------------------------------------------------+
-|                        AI WEBSITE ACCESSIBILITY AUDITOR                           |
-+-----------------------------------------------------------------------------------+
-       |
-       v
- [ Target URL ] ---> [ Playwright Headless Chromium Engine ]
-                            |
-        +-------------------+-------------------+
-        |                                       |
-        v                                       v
- [ Rendered DOM & Tree ]             [ High-Res Screenshots & BBoxes ]
-        |                                       |
-        +-----> DOM Rules Evaluator             +-----> Visual Contrast Analyzer
-        |       - 1.1.1 Non-Text Content        |       - W3C Relative Luminance
-        |       - 1.3.1 Info & Relationships    |       - Gradient / Image Patches
-        |       - 2.4.2 Page Titled             |
-        |       - 2.4.4 Link Purpose            +-----> Touch Target Checker
-        |       - 4.1.2 Name, Role, Value       |       - 44x44px (AAA) & 24x24px (AA)
-        |                                       |
-        +---------------------------------------+-----> Multi-Modal VLM Alt Synthesizer
-                                                        - Context-Aware Image Labeling
-                                                        |
-                                                        v
-                                         [ Pydantic V2 Report Generator ]
-                                                        |
-                                      +-----------------+-----------------+
-                                      |                                   |
-                                      v                                   v
-                             [ audit_report.json ]              [ audit_report.html ]
-```
+- **Works without AI.** All checks are deterministic; the vision model is optional and has a heuristic fallback.
+- **Static fallback.** If a headless browser is blocked, BeautifulSoup + lxml still run the DOM rules.
+- **One schema** (Pydantic v2) shared by the CLI, the REST API and the Streamlit dashboard.
 
 ---
 
-## 🔬 Technical Specifications & Benchmarks
-
-| Specification Category | Metric / Standard | Architectural Implementation |
-| :--- | :--- | :--- |
-| **Accessibility Baseline** | WCAG 2.1 Level AA & EN 301 549 | Programmatic verification across Perceivable, Operable, Understandable, Robust |
-| **European Compliance** | Directive 2019/882 (EAA) | Zero-Critical-Barrier enforcement model for commercial digital portals |
-| **Browser Driver Engine** | Playwright Chromium (Async) | Non-blocking Chrome DevTools Protocol (CDP) evaluation with JS-evaluated bounding boxes |
-| **Static Crawler Fallback** | BeautifulSoup4 + lxml | Zero-crash fallback when bot protection or network air-gaps block headless drivers |
-| **Visual Contrast Analysis** | W3C Relative Luminance ($L$) | Pixel clustering: $L = 0.2126 R + 0.7152 G + 0.0722 B$ over image/gradient patches |
-| **Touch Target Precision** | Sub-pixel CSS geometry | Evaluates interactive controls against $44 \times 44\text{px}$ (AAA) and $24 \times 24\text{px}$ (AA) |
-| **Vision AI Providers** | Multi-Modal Hybrid | OpenAI (`gpt-4o`), Anthropic (`claude-3-5-sonnet`), Ollama (`llava`), and deterministic fallback |
-| **API Architecture** | FastAPI + Pydantic V2 | Async REST API endpoints with OpenAPI / Swagger documentation |
-| **Executive UI** | Streamlit | Interactive score gauges, radar metrics, bounding box visualizers, and code patches |
-
----
-
-## 📋 Mapped WCAG 2.1 AA Success Criteria
+## Mapped WCAG 2.1 AA Success Criteria
 
 | WCAG Criterion | Level | Principle | Description & Remediation |
 | :--- | :---: | :---: | :--- |
@@ -119,7 +53,7 @@ flowchart TD
 
 ---
 
-## 🚀 Quickstart Guide
+## Quickstart Guide
 
 ### 1. Prerequisites
 - Python 3.11 or 3.12
@@ -173,7 +107,7 @@ run_demo.bat
 
 ---
 
-## 🐳 Docker & Docker Compose Deployment
+## Docker & Docker Compose Deployment
 
 Spin up the containerized architecture (FastAPI backend + Streamlit frontend) with a single command:
 
@@ -188,7 +122,7 @@ Access the services:
 
 ---
 
-## 📡 REST API Reference
+## REST API Reference
 
 ### Trigger Audit
 `POST /api/v1/audit`
@@ -247,7 +181,7 @@ Access the services:
 
 ---
 
-## 🧪 Test Suite & Quality Assurance
+## Test Suite & Quality Assurance
 
 The system includes an automated test suite verifying DOM parsing, W3C relative luminance mathematical formulas, touch target geometry, multi-modal vision fallbacks, and REST endpoints:
 
@@ -258,7 +192,6 @@ pytest tests/ -v
 ```text
 ============================= test session starts =============================
 platform win32 -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
-rootdir: C:\Users\sreya\.gemini\ai-website-accessibility-auditor
 configfile: pytest.ini
 collected 42 items
 
@@ -276,5 +209,5 @@ tests/test_touch_target.py ........................... [100%]
 
 ---
 
-## 📄 License
+## License
 This project is open-source software licensed under the [MIT License](LICENSE).
