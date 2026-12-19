@@ -1,6 +1,6 @@
-# AI Website Accessibility Auditor
+# Website Accessibility Auditor
 
-**Audits a web page against WCAG 2.1 AA and returns a scored JSON/HTML report with concrete fixes.**
+**A rule-based auditor: checks a web page against WCAG 2.1 AA and returns a scored JSON/HTML report with concrete fixes. An optional vision model drafts alt text; every check itself is deterministic.**
 
 [![CI](https://github.com/SreyaThota/ai-website-accessibility-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/SreyaThota/ai-website-accessibility-auditor/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
