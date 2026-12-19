@@ -2,6 +2,7 @@
 
 **Audits a web page against WCAG 2.1 AA and returns a scored JSON/HTML report with concrete fixes.**
 
+[![CI](https://github.com/SreyaThota/ai-website-accessibility-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/SreyaThota/ai-website-accessibility-auditor/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)](https://playwright.dev/python/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
