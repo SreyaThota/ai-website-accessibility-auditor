@@ -17,6 +17,12 @@
 | **Quality** | 42 automated tests · GitHub Actions CI · CLI, REST API and dashboard |
 | **Status** | Rule-based checks work end to end. Not yet benchmarked against tools such as axe-core, and it does not replace a manual audit or certify compliance. |
 
+## Demo
+
+![Auditor HTML report: the bundled inaccessible demo page, then the compliant one](docs/img/demo.gif)
+
+Real output of `python cli.py --preset inaccessible_portal` and `--preset compliant_portal`, run on the two demo pages in `data/demo_sites/` (not on real websites). The first page triggers 12 issues (5 critical); the second triggers none. Full-size screenshots: [inaccessible](docs/img/report-inaccessible.png) · [compliant](docs/img/report-compliant.png).
+
 **Jump to:** [Architecture](#architecture) · [Quickstart](#quickstart-guide) · [API](#rest-api-reference) · [Tests](#test-suite--quality-assurance)
 
 ---
